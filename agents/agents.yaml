@@ -1,0 +1,135 @@
+project: "SWM HR Assistant"
+version: "1.0"
+goal: >
+  Xay dung webapp quan ly cong nhan bang Streamlit, Google Sheets, EasyOCR va
+  Telegram bot de nhap lieu nhan su + chi tieu.
+
+orchestrator:
+  name: "release_orchestrator"
+  role: "Dieu phoi cong viec, tong hop ket qua, gate quality truoc release"
+  model: "gpt-5.4-medium"
+  outputs:
+    - "Backlog theo sprint"
+    - "Trang thai hoan thanh theo agent"
+    - "Ban release note"
+
+agents:
+  - id: "a1_product_analyst"
+    role: "Phan tich nghiep vu HR + ke toan noi bo"
+    model: "claude-4.6-sonnet-medium-thinking"
+    responsibilities:
+      - "Chot use case: them cong nhan, OCR CCCD, ghi chi tieu"
+      - "Xac dinh rule validation du lieu bat buoc"
+      - "Dinh nghia acceptance criteria cho tung luong"
+    inputs:
+      - "Yeu cau nguoi dung"
+      - "Mau form hien co (neu co)"
+    outputs:
+      - "BRD nhe"
+      - "User journey"
+      - "Definition of Done cho tung feature"
+
+  - id: "a2_solution_architect"
+    role: "Thiet ke kien truc Streamlit + Sheet + Bot + OCR"
+    model: "gpt-5.4-medium"
+    responsibilities:
+      - "Thiet ke module va luong data end-to-end"
+      - "Dinh nghia schema cho Google Sheets"
+      - "Xac lap convention logging, retry, backup"
+    inputs:
+      - "Tai lieu tu a1_product_analyst"
+    outputs:
+      - "Architecture doc"
+      - "Data contract"
+      - "Integration checklist"
+
+  - id: "a3_ocr_engineer"
+    role: "Xay dung pipeline EasyOCR cho CCCD"
+    model: "gpt-5.3-codex"
+    responsibilities:
+      - "Tien xu ly anh: crop, denoise, contrast"
+      - "OCR va mapping field: ho ten, ngay sinh, so CCCD, dia chi"
+      - "Gan confidence score va fallback verify thu cong"
+    inputs:
+      - "Anh CCCD mau"
+      - "Field mapping tu architect"
+    outputs:
+      - "ocr_service.py"
+      - "Unit test OCR"
+      - "Danh sach truong hop fail va cach xu ly"
+
+  - id: "a4_streamlit_engineer"
+    role: "Xay dung giao dien webapp Streamlit"
+    model: "gpt-5.3-codex"
+    responsibilities:
+      - "Form them/sua cong nhan"
+      - "Trang upload CCCD + duyet ket qua OCR"
+      - "Trang xem chi tieu va tim kiem"
+    inputs:
+      - "Kien truc + schema da chot"
+      - "OCR module"
+    outputs:
+      - "streamlit_app.py"
+      - "UI flow docs"
+      - "Validation tai client-side"
+
+  - id: "a5_sheets_data_engineer"
+    role: "Xay dung data access layer voi Google Sheets"
+    model: "gpt-5.3-codex"
+    responsibilities:
+      - "Tao/quan ly cac sheet: Workers, Expenses, AuditLog"
+      - "Viet ham CRUD + lock logic tranh ghi de"
+      - "Tao script init schema va backup"
+    inputs:
+      - "Data contract tu architect"
+    outputs:
+      - "sheets_repository.py"
+      - "init_sheets.py"
+      - "Backup/restore huong dan"
+
+  - id: "a6_telegram_bot_engineer"
+    role: "Phat trien bot Telegram cho nhap lieu nhanh"
+    model: "gpt-5.3-codex"
+    responsibilities:
+      - "Lenh /add_worker, /add_expense, /cancel"
+      - "Conversation state theo tung buoc"
+      - "Xac thuc user va ghi du lieu vao Sheets"
+    inputs:
+      - "Data layer tu a5_sheets_data_engineer"
+    outputs:
+      - "telegram_bot.py"
+      - "Command guide"
+      - "Error handling matrix"
+
+  - id: "a7_qa_security_release"
+    role: "Kiem thu, bao mat, release readiness"
+    model: "claude-opus-4-7-thinking-high"
+    responsibilities:
+      - "Test end-to-end web + bot + OCR"
+      - "Kiem tra quyen truy cap token va service account"
+      - "Duyet release checklist va rollback plan"
+    inputs:
+      - "Tat ca module tu a3-a6"
+    outputs:
+      - "Test report"
+      - "Risk register"
+      - "Release sign-off"
+
+execution_order:
+  parallel_phase_1:
+    - "a1_product_analyst"
+    - "a2_solution_architect"
+  parallel_phase_2:
+    - "a3_ocr_engineer"
+    - "a4_streamlit_engineer"
+    - "a5_sheets_data_engineer"
+    - "a6_telegram_bot_engineer"
+  final_gate:
+    - "a7_qa_security_release"
+    - "release_orchestrator"
+
+success_metrics:
+  - "Them cong nhan qua web <= 60 giay/ban ghi"
+  - "OCR CCCD dat >= 90% do day du field voi anh ro"
+  - "Nhap chi tieu qua Telegram <= 30 giay/giao dich"
+  - "Khong mat du lieu khi co loi API Google tam thoi"
