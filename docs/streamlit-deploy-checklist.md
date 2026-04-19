@@ -8,6 +8,7 @@
   - `runtime.txt`
   - `.streamlit/config.toml`
   - `packages.txt`
+  - Note: `packages.txt` currently only contains `libgl1` to avoid apt dependency conflict.
 
 ## 2) Streamlit app settings
 - Main file path: `app.py`

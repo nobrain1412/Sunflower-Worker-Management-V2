@@ -5,7 +5,6 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
-import cv2
 import numpy as np
 
 from src.config import settings
@@ -14,6 +13,11 @@ try:
     import easyocr
 except Exception:  # pragma: no cover
     easyocr = None
+
+try:
+    import cv2
+except Exception:  # pragma: no cover
+    cv2 = None
 
 
 @dataclass
@@ -25,7 +29,7 @@ class OCRResult:
 
 class CCCDOCRService:
     def __init__(self) -> None:
-        self.enabled = settings.ocr_enabled and easyocr is not None
+        self.enabled = settings.ocr_enabled and easyocr is not None and cv2 is not None
         self.reader = None
 
     def _ensure_reader(self) -> None:
@@ -36,6 +40,8 @@ class CCCDOCRService:
 
     @staticmethod
     def _preprocess(image_bytes: bytes) -> np.ndarray:
+        if cv2 is None:
+            raise RuntimeError("OpenCV is not available in this environment.")
         arr = np.frombuffer(image_bytes, dtype=np.uint8)
         img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
         if img is None:
